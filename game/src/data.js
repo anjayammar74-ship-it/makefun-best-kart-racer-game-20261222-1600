@@ -28,11 +28,11 @@ export const RACERS = [
   { name: 'Thistle',    color: '#9b6dd6', trim: '#4c2a7a', skill: 0.98, aggro: 0.8, trait: 'Thorn dropper' },
   { name: 'Carrot',     color: '#ff8c42', trim: '#a34d12', skill: 0.965, aggro: 0.4, trait: 'Boost hoarder' },
   { name: 'Fern',       color: '#2ec4b6', trim: '#136f66', skill: 0.972, aggro: 0.2, trait: 'Rain caller' },
-  { name: 'Acorn',      color: '#b07a45', trim: '#5f3d1e', skill: 0.958, aggro: 0.6, trait: 'Mine layer' },
+  { name: 'Acorn',      color: '#b07a45', trim: '#5f3d1e', skill: 0.966, aggro: 0.6, trait: 'Mine layer' },
   { name: 'Dewdrop',    color: '#5ec8ff', trim: '#2266aa', skill: 0.982, aggro: 0.35, trait: 'Clean overtakes' },
   { name: 'Poppy',      color: '#ff5d5d', trim: '#8f1f2f', skill: 0.968, aggro: 0.7, trait: 'Late braker' },
   { name: 'Sage',       color: '#a8c686', trim: '#4e6b34', skill: 0.976, aggro: 0.25, trait: 'Vine farmer' },
-  { name: 'Bumble',     color: '#ffd23f', trim: '#3a3a3a', skill: 0.95, aggro: 0.55, trait: 'Wobbly but quick' },
+  { name: 'Bumble',     color: '#ffd23f', trim: '#3a3a3a', skill: 0.963, aggro: 0.55, trait: 'Wobbly but quick' },
 ];
 
 // Ten pickups from the floating seed-crate boxes. The first two feed the
