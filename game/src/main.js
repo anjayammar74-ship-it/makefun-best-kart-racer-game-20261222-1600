@@ -114,12 +114,14 @@ function buildTrack(def, mode) {
     const idx = Math.floor(rnd() * N);
     const side = rnd() < 0.5 ? -1 : 1;
     const kind = SCENERY[i % SCENERY.length];
-    const off = ROAD_HALF + (kind.solid ? 105 : 46) + rnd() * 420;
+    // Clearance floor: solid kinds (42px thump radius) stay >=54px clear
+    // of the kerb even after jitter; soft kinds never overlap the road.
+    const off = ROAD_HALF + (kind.solid ? 118 : 58) + rnd() * 420;
     const p = pts[idx], t = tan[idx];
     scenery.push({
       kind: kind.kind, solid: kind.solid,
-      x: p.x + (-t.y) * side * off + (rnd() - 0.5) * 60,
-      y: p.y + (t.x) * side * off + (rnd() - 0.5) * 60,
+      x: p.x + (-t.y) * side * off + (rnd() - 0.5) * 44,
+      y: p.y + (t.x) * side * off + (rnd() - 0.5) * 44,
       s: 0.75 + rnd() * 0.9, hue: rnd(), phase: rnd() * Math.PI * 2,
     });
   }
@@ -326,8 +328,12 @@ function useItem(k) {
     case 'rain': {
       const n = S.seeds.length;
       for (const s of S.seeds) sprout(s, true);
-      S.seeds = []; k.boost = Math.max(k.boost, 1.1);
-      banner('🌧 Rain Cloud — ' + n + ' seeds sprouted!', 1.8);
+      S.seeds = [];
+      // Boost scales with how much garden actually grew (capped), and a
+      // dry track refunds 3 seeds so the item is never a dead draw.
+      k.boost = Math.max(k.boost, n ? 0.8 + Math.min(n, 10) * 0.05 : 0.6);
+      if (!n) k.seeds += 3;
+      banner(n ? '🌧 Rain Cloud — ' + n + ' seeds sprouted!' : '🌧 Rain Cloud — dry track, +3 🌱', 1.8);
       if (k.isPlayer) sfx.boost();
       break;
     }
@@ -414,9 +420,11 @@ function aiControl(k, dt) {
     k.ang = Math.atan2(t.y, t.x); k.wrongT = 0;
     burst(k.x, k.y, 10, '#c8f7a8', 90);
   }
-  // Mild rubber-banding keeps the pack honest but beatable.
+  // Mild rubber-banding keeps the pack honest but beatable. Asymmetric:
+  // trailing AI closes a little faster than a leading AI is slowed, and
+  // the caps (0.93-1.04) keep a clean player lap genuinely winnable.
   const gap = player().progress - k.progress;
-  k.def._band = clamp(1 + gap * 0.00065, 0.90, 1.05);
+  k.def._band = clamp(1 + gap * (gap > 0 ? 0.00055 : 0.00045), 0.93, 1.04);
 
   // Stuck recovery: if barely moving while trying, reverse out briefly.
   k.stuckT = (Math.abs(k.speed) < 46 && S.time > 2) ? (k.stuckT || 0) + dt : 0;
@@ -1020,7 +1028,9 @@ function drawHUD(now) {
   panel(16, 14, 252, 104);
   shadowText(ordinal(p.place), 70, 52, 50, '#ffe066');
   text('of ' + S.karts.length, 126, 62, 17, '#c8f7a8');
-  text('LAP ' + clamp(p.lap, 1, m.laps) + ' / ' + m.laps, 34, 98, 24, '#fff');
+  const onFinalLap = clamp(p.lap, 1, m.laps) >= m.laps;
+  text((onFinalLap ? '🏁 LAP ' : 'LAP ') + clamp(p.lap, 1, m.laps) + ' / ' + m.laps,
+       34, 98, 24, onFinalLap ? '#ffe066' : '#fff');
   // Progress bar through the whole race.
   ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(140, 90, 112, 12, 6); ctx.fill();
   ctx.fillStyle = '#57d977';
@@ -1059,7 +1069,8 @@ function drawHUD(now) {
   text(p.item ? p.item.desc : 'drive through a 🌱 crate', 118, H - 86, 14.5, '#c8f7a8');
   text('[Space] use item · [E] sow seed', 118, H - 62, 13.5, 'rgba(255,255,255,.8)');
   // Seed pouch pips.
-  text('🌱 seeds × ' + p.seeds, 30, H - 30, 17, '#a8ffb0');
+  text('🌱 seeds × ' + p.seeds + (p.seeds === 0 ? '  — grab a crate!' : p.seeds <= 2 ? '  — low!' : ''),
+       30, H - 30, 17, p.seeds === 0 ? '#ffb0b0' : p.seeds <= 2 ? '#ffe066' : '#a8ffb0');
   for (let i = 0; i < Math.min(p.seeds, 10); i++) {
     ctx.fillStyle = '#57d977';
     ctx.beginPath(); ctx.ellipse(148 + i * 13, H - 30, 5, 3.4, -0.6, 0, 7); ctx.fill();
@@ -1187,8 +1198,12 @@ function drawResults(now) {
   const place = S.results.findIndex(r => r.isPlayer) + 1;
   shadowText(place === 1 ? '🏆 YOU WIN THE ' + track.def.name.toUpperCase() + '!' :
     '🏁 FINISHED ' + ordinal(place).toUpperCase() + ' — ' + track.def.name, W / 2, 74, 46, place === 1 ? '#ffe066' : '#fff');
-  text(mode().name + ' · ' + mode().laps + ' laps · your time ' + fmtTime(S.finishedAt) +
-    ' · best lap ' + fmtTime(S.bestLap) + ' · vines grown this race: ' + S.pads.length + ' still standing',
+  const gapLine = place === 1 && S.results[1]
+    ? ' · won by ' + (S.results[1].time - S.finishedAt).toFixed(1) + 's'
+    : place > 1 && S.results[0]
+      ? ' · ' + (S.finishedAt - S.results[0].time).toFixed(1) + 's behind ' + S.results[0].name : '';
+  text(mode().name + ' · ' + mode().laps + ' laps · your time ' + fmtTime(S.finishedAt) + gapLine +
+    ' · best lap ' + fmtTime(S.bestLap) + ' · vines still standing: ' + S.pads.length,
     W / 2, 112, 18, '#c8f7a8', 'center');
   panel(W / 2 - 360, 130, 720, 44 + S.results.length * 33, 0.88);
   text('POS', W / 2 - 322, 152, 15, '#ffe9a8');
