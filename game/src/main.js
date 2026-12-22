@@ -373,7 +373,7 @@ function driveKart(k, ctl, dt) {
   let top = TOP * (k.isPlayer ? 1.045 : k.def.skill * (k.def._band || 1));
   if (k.boost > 0) top *= 1.42;
   if (k.chill > 0) top *= 0.55;
-  if (k.offroad) top *= 0.46;
+  if (k.offroad) top *= 0.50; // grass still halves top speed, brief clips punish less
   if (k.spin > 0) { k.ang += dt * 9; ctl = { throttle: 0, steer: 0, drift: false }; }
 
   const accel = ctl.throttle > 0 ? (k.boost > 0 ? 560 : 380) : ctl.throttle < 0 ? -300 : 0;
