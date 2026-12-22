@@ -381,7 +381,7 @@ function driveKart(k, ctl, dt) {
   nf -= nf * (ctl.throttle ? 0.25 : 0.9) * dt;                    // drag / coast
   if (nf > top) nf = Math.max(top, nf - 520 * dt);
   if (nf < -150) nf = -150;
-  const grip = ctl.drift ? 2.2 : 9.5;                              // drift = loose rear
+  const grip = ctl.drift ? 2.05 : 9.5;                             // drift = loose rear, a touch slidey-er
   const latKeep = Math.exp(-grip * dt);
   k.vx = fx * nf + latx * latKeep;
   k.vy = fy * nf + laty * latKeep;
